@@ -31,3 +31,4 @@ desktop.ini
 # OS noise
 Thumbs.db
 .DS_Store
+licensing/worker/.dev.vars*
