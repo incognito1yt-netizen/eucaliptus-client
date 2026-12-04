@@ -1,0 +1,33 @@
+# Gradle
+.gradle/
+build/
+bin/
+
+# Dev runtime
+run/
+logs/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# Scratch / decompilation tooling kept in this checkout
+gui_backup/
+net/
+Temp/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.zip
+*.log
+*.pkl
+desktop.ini
+
+# OS noise
+Thumbs.db
+.DS_Store

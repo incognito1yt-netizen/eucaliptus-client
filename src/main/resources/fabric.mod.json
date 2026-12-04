@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "eucaliptus",
+  "version": "${version}",
+  "name": "Eucaliptus Client",
+  "description": "Eucaliptus anarchy client for Minecraft 1.21.11",
+  "authors": [
+    "Eucaliptus Team"
+  ],
+  "contact": {},
+  "license": "All Rights Reserved",
+  "icon": "assets/eucaliptus/textures/logo/logo_rounded.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.eucaliptus.client.EucaliptusClient"
+    ]
+  },
+  "mixins": [
+    "eucaliptus.client.mixins.json",
+    "test1.mixins.json"
+  ],
+  "accessWidener": "eucaliptus.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

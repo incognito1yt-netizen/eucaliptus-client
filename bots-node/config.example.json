@@ -1,0 +1,11 @@
+{
+  "server": "mc.craftcube.pl:25565",
+  "version": "1.21.11",
+  "count": 1,
+  "prefix": "bot",
+  "delayMs": 600,
+  "password": "",
+  "autoAuth": true,
+  "logDir": "logs",
+  "captchaDir": "captcha"
+}

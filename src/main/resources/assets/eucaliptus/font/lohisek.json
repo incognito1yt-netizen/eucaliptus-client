@@ -1,0 +1,15 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "eucaliptus:poppins_semibold.ttf",
+      "size": 10.0,
+      "oversample": 8.0,
+      "shift": [0, 0]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/default"
+    }
+  ]
+}

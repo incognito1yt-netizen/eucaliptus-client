@@ -1,0 +1,38 @@
+// Eucaliptus build-time obfuscator (ASM string concealer).
+//
+// Included from the root settings.gradle as project ":obfuscator" with
+// projectDir = _extras/obfuscator, so `gradlew build` at the root also compiles
+// it. It is a build tool only: nothing here is shipped inside the mod jar.
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.ow2.asm:asm:9.7.1'
+    implementation 'org.ow2.asm:asm-tree:9.7.1'
+    implementation 'org.ow2.asm:asm-commons:9.7.1'
+}
+
+java {
+    sourceCompatibility = JavaVersion.toVersion('21')
+    targetCompatibility = JavaVersion.toVersion('21')
+}
+
+// Self-contained runnable jar (ASM shaded in) consumed by the root
+// `obfuscateStrings` task through a fixed path.
+tasks.register('obfJar', Jar) {
+    dependsOn tasks.named('classes')
+    archiveBaseName = 'obfuscator'
+    archiveClassifier = 'all'
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    from sourceSets.main.output
+    from({ configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } })
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes('Main-Class': 'com.eucaliptus.obfuscator.Main')
+    }
+}

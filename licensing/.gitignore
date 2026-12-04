@@ -1,0 +1,7 @@
+# Never commit key material or a generated payload.
+worker/.dev/
+worker/node_modules/
+worker/.wrangler/
+# Local dev bindings - holds the same secrets as the Worker.
+worker/.dev.vars
+*.local.json

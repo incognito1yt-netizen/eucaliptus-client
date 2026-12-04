@@ -1,0 +1,5 @@
+node_modules/
+logs/
+captcha/
+config.json
+npm-debug.log*

@@ -1,0 +1,19 @@
+{
+  "name": "eucaliptus-bots-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone Node.js MultiBot for Eucaliptus (mineflayer): anti-bot, auth and map-captcha support.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "start:one": "node src/index.js --count 1",
+    "diag": "node src/diag.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "mineflayer": "^4.39.0",
+    "pngjs": "^7.0.0"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "providers": [
+    {
+      "type": "truetype",
+      "file": "eucaliptus:fonts/noweikony.ttf",
+      "shift": 0
+    }
+  ]
+}

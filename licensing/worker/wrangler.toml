@@ -1,0 +1,59 @@
+# Cloudflare Worker configuration.
+#
+#   cd licensing/worker
+#   npm install
+#   npx wrangler secret put SUPABASE_URL
+#   npx wrangler secret put SUPABASE_SERVICE_KEY
+#   npx wrangler secret put JWT_PRIVATE_KEY_JWK
+#   npx wrangler secret put PAYLOAD_KEY
+#   npx wrangler secret put PAYLOAD_JSON
+#   npx wrangler secret put ADMIN_SECRET
+#   npx wrangler secret put LEMONSQUEEZY_WEBHOOK_SECRET
+#   npx wrangler deploy
+#
+# Non-secret settings live in [vars]; everything that is a key lives in
+# `wrangler secret` so it is encrypted at rest and never in this file.
+
+name = "eucaliptus-license"
+main = "src/index.ts"
+compatibility_date = "2024-11-12"
+workers_dev = true
+
+# Optional custom domain:
+# routes = [{ pattern = "license.example.com", custom_domain = true }]
+
+[vars]
+# Public origin of THIS worker - echoed back to clients in /verify so the mod
+# can show a useful message. No trailing slash.
+PUBLIC_BASE_URL = "https://eucaliptus-license.euca-lic-9f3k.workers.dev"
+# Token lifetime in seconds. 6h: the client re-verifies every 15 minutes, so the
+# token is a short-lived credential, not an offline one.
+TOKEN_TTL_SECONDS = "21600"
+# Grace window in seconds during which a previously verified machine may start
+# while the worker is unreachable (default 72h).
+OFFLINE_GRACE_SECONDS = "259200"
+# Digest printed by the release build as `[license-integrity] gate digest` (also
+# build/libs/integrity-digest.txt). REQUIRED in production: /verify fails closed
+# without it. Re-pin this on every release.
+# EXPECTED_GATE_DIGEST = "<64 hex chars>"
+# Set to "1" only for an intentionally unpinned `wrangler dev` deployment.
+# ALLOW_UNPINNED_BUILD = "1"
+# Plan names allowed by the admin endpoint.
+ALLOWED_PLANS = "standard,lifetime"
+# Lemon Squeezy product IDs that grant a license (comma separated, optional).
+LEMONSQUEEZY_ALLOWED_PRODUCTS = ""
+# Gumroad product permalinks that grant a license (comma separated, optional).
+GUMROAD_ALLOWED_PRODUCTS = ""
+
+# ---- secrets (set with `wrangler secret put`, never committed) --------------
+# SUPABASE_URL                  e.g. https://xyzcompany.supabase.co
+# SUPABASE_SERVICE_KEY          service_role key (bypasses RLS)
+# JWT_PRIVATE_KEY_JWK           ES256 private key as a JWK JSON object (with "d")
+# PAYLOAD_KEY                   base64 32-byte key that wraps the payload
+# PAYLOAD_JSON                  the payload document: JSON or `gzip:<base64>`
+#                               (compressed is required - Cloudflare caps a
+#                               secret at ~5.1 kB)
+# ADMIN_SECRET                  shared secret for /admin/*
+# LEMONSQUEEZY_WEBHOOK_SECRET   webhook signing secret
+# GUMROAD_WEBHOOK_SECRET        optional, if your Gumroad proxy signs webhooks
+# MAIL_WEBHOOK_URL              optional HTTPS endpoint that mails the key

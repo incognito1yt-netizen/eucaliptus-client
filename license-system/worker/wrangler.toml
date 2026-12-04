@@ -1,0 +1,29 @@
+name = "eucaliptus-license-worker"
+main = "src/index.ts"
+compatibility_date = "2024-11-27"
+
+# Rate limiting (Cloudflare tiered cache)
+[env.production]
+name = "eucaliptus-license-worker-prod"
+
+[env.production.vars]
+# Set these via `wrangler secret put`
+# SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ADMIN_SECRET, WEBHOOK_SECRET_GUMROAD, WEBHOOK_SECRET_LEMON
+LICENSE_ISSUER = "eucaliptus-license"
+
+[env.development]
+name = "eucaliptus-license-worker-dev"
+
+[env.development.vars]
+LICENSE_ISSUER = "eucaliptus-license-dev"
+
+# KV namespace for caching license state (optional)
+# [[kv_namespaces]]
+# binding = "LICENSE_CACHE"
+# id = "REPLACE_ME"
+
+# D1 database for local audit cache (optional)
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "eucaliptus-license"
+# database_id = "REPLACE_ME"

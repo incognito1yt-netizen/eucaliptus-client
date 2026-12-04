@@ -1,0 +1,192 @@
+plugins {
+    id "fabric-loom" version "1.14.10"
+    id "maven-publish"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/eucaliptus.accesswidener")
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Ported corz AutoBuilder (already remapped to the Yarn namespace, packages
+    // keep their original names because the native qvm VM resolves them by name).
+    implementation files("libs/corz-autobuilder.jar")
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = Integer.parseInt(project.java_version)
+}
+
+java {
+    sourceCompatibility = JavaVersion.toVersion(project.java_version)
+    targetCompatibility = JavaVersion.toVersion(project.java_version)
+    withSourcesJar()
+}
+
+jar {
+    // Ship the ported AutoBuilder classes. They are already remapped to Yarn and
+    // remapJar converts them to intermediary together with the rest of the mod.
+    from(zipTree("libs/corz-autobuilder.jar")) {
+        exclude "META-INF/**"
+        // Only the Windows payload is shipped: this client is Windows-only and the
+        // Linux/macOS builds would add ~19 MB of dead weight to the jar and to the
+        // injector's embedded (encrypted) copy.
+        exclude "com/corz/client/qvm/native/linux-*/**"
+        exclude "com/corz/client/qvm/native/macos-*/**"
+        // src/main/java/com/corz/client/qvm/Runtime.java replaces the original
+        // loader: that one copies vm.dll into %TEMP% with File.createTempFile()
+        // and System.load()s it. Ours extracts to
+        // <gameDir>/config/eucaliptus/runtime/native instead, so the binary keeps
+        // working without ever touching the temp directory.
+        exclude "com/corz/client/qvm/Runtime.class"
+    }
+    from("LICENSE") {
+        rename { "${it}_${project.archives_base_name}" }
+    }
+    manifest {
+        attributes([
+            "Implementation-Title"  : project.archives_base_name,
+            "Implementation-Version": project.version,
+        ])
+    }
+}
+
+// 2. Obfuscation (ASM, in _extras/obfuscator). Runs on the NAMED (Yarn) jar
+//    produced by `jar`, before `remapJar`: it renames classes/members (free
+//    packages + license class names + module/ai private/static members), conceals
+//    string literals and drops SourceFile metadata. `remapJar` then maps everything
+//    to intermediary exactly like a normal build (mixins / access widener
+//    included). No ProGuard.
+//    See _extras/obfuscator/README.md for the scope and the safety argument.
+def obfJar = layout.buildDirectory.file("obf/${project.archives_base_name}-${project.version}-obf.jar")
+def obfuscatorJar = file('_extras/obfuscator/build/libs/obfuscator-all.jar')
+
+tasks.register('obfuscate', JavaExec) {
+    dependsOn tasks.named('jar')
+    dependsOn ':obfuscator:obfJar'
+    classpath = files(obfuscatorJar)
+    mainClass = 'com.eucaliptus.obfuscator.Main'
+    args tasks.named('jar').get().archiveFile.get().asFile.absolutePath, obfJar.get().asFile.absolutePath
+    // The intermediate is not a release artifact: never leave it in build/libs
+    // where it can be copied into mods/ by mistake (its access widener is still
+    // named and Fabric refuses to load it).
+    doFirst {
+        file("${layout.buildDirectory.get().asFile}/libs/${project.archives_base_name}-${project.version}-obf.jar").delete()
+    }
+}
+
+tasks.named('remapJar') {
+    dependsOn tasks.named('obfuscate')
+    input.set(obfJar)
+
+    // 4. Seal the jar. The jar is final at this point (renamed, strings concealed,
+    //    remapped), so hash every class and embed the digests as
+    //    com/eucaliptus/client/license/integrity.dat. LicenseIntegrity verifies the
+    //    loaded bytes at startup and reports one canonical digest to the worker,
+    //    which pins it in EXPECTED_GATE_DIGEST. The manifest is a resource, not a
+    //    class, so the check is not circular.
+    doLast {
+        def jar = archiveFile.get().asFile
+        if (!jar.exists()) return
+
+        // Guard against shipping the pre-remap intermediate: a named-namespace
+        // access widener makes Fabric refuse the whole mod at startup.
+        new java.util.zip.ZipFile(jar).withCloseable { zip ->
+            def aw = zip.getEntry('eucaliptus.accesswidener')
+            if (aw == null) throw new GradleException('[jar-check] eucaliptus.accesswidener missing from ' + jar)
+            def header = new String(zip.getInputStream(aw).readNBytes(64), 'UTF-8').readLines()[0].trim()
+            if (!header.contains('intermediary')) {
+                throw new GradleException('[jar-check] access widener is not remapped: "' + header
+                        + '" (did an -obf jar get shipped instead of the release jar?)')
+            }
+            if (zip.getEntry('fabric.mod.json') == null) {
+                throw new GradleException('[jar-check] release jar is missing fabric.mod.json')
+            }
+        }
+
+        // Cover the whole mod jar, not just the gate: patching a module or a payload
+        // helper must change the attestation too. Every entry is hashed from the
+        // bytes that end up in the shipped jar.
+        def manifestLines = []
+        new java.util.zip.ZipFile(jar).withCloseable { zip ->
+            zip.entries().each { entry ->
+                def name = entry.name
+                if (entry.isDirectory() || !name.endsWith('.class')) return
+                if (name.startsWith('META-INF/') || name.endsWith('module-info.class')) return
+                def digest = java.security.MessageDigest.getInstance('SHA-256')
+                zip.getInputStream(entry).withCloseable { input -> digest.update(input.bytes) }
+                def hex = digest.digest().collect { String.format('%02x', it) }.join()
+                manifestLines << (name + ' ' + hex)
+            }
+        }
+        manifestLines.sort()
+        def body = manifestLines.join('\n')
+        if (body.isEmpty()) return
+
+        def sealedFile = new File(jar.parentFile, jar.name + '.sealed')
+        new java.util.zip.ZipFile(jar).withCloseable { zip ->
+            new java.util.zip.ZipOutputStream(
+                    new java.io.BufferedOutputStream(new FileOutputStream(sealedFile))).withCloseable { out ->
+                zip.entries().each { entry ->
+                    def copy = new java.util.zip.ZipEntry(entry.name)
+                    if (entry.time >= 0) copy.time = entry.time
+                    out.putNextEntry(copy)
+                    if (!entry.isDirectory()) zip.getInputStream(entry).withCloseable { input -> input.transferTo(out) }
+                    out.closeEntry()
+                }
+                def entry = new java.util.zip.ZipEntry('com/eucaliptus/client/license/integrity.dat')
+                out.putNextEntry(entry)
+                out.write((body + '\n').getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                out.closeEntry()
+            }
+        }
+
+        try {
+            if (!jar.delete()) throw new java.io.IOException('jar is locked: ' + jar)
+            if (!sealedFile.renameTo(jar)) {
+                java.nio.file.Files.copy(sealedFile.toPath(), jar.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                sealedFile.delete()
+            }
+            logger.lifecycle("[license-integrity] sealed ${body.readLines().size()} classes")
+
+            // Canonical digest handed to the license worker, which pins it in
+            // EXPECTED_GATE_DIGEST. The client recomputes it from the bytes it
+            // actually loaded, so a patched jar + recomputed integrity.dat still
+            // produces a different value and the server refuses to issue a token.
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            body.readLines().sort().each { line ->
+                digest.update((line + '\n').getBytes(java.nio.charset.StandardCharsets.UTF_8))
+            }
+            def gateDigest = digest.digest().collect { String.format('%02x', it) }.join()
+            logger.lifecycle("[license-integrity] gate digest ${gateDigest}")
+            new File(jar.parentFile, 'integrity-digest.txt').setText(gateDigest + '\n', 'UTF-8')
+        } catch (Exception e) {
+            sealedFile.delete()
+            logger.warn("[license-integrity] could not seal ${jar.name}: ${e.message}")
+        }
+    }
+}

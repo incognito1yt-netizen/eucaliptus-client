@@ -1,0 +1,20 @@
+{
+  "name": "eucaliptus-license-worker",
+  "version": "1.0.0",
+  "description": "License verification backend for Eucaliptus Minecraft mod",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "jose": "^5.9.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0",
+    "vitest": "^2.1.8",
+    "wrangler": "^3.84.1"
+  }
+}

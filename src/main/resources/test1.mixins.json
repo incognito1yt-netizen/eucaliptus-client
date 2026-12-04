@@ -1,0 +1,39 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.corz.client.mixins",
+  "plugin": "com.eucaliptus.client.mixin.Test1MixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AccessorBiomeAccess",
+    "AccessorClientConnection",
+    "AccessorClientPlayNetworkHandler",
+    "AccessorClientPlayerInteractionManager",
+    "AccessorClientWorldPending",
+    "AccessorEntityS2CPacket",
+    "AccessorGameRenderer",
+    "AccessorGlCommandEncoder",
+    "AccessorHandledScreen",
+    "AccessorInput",
+    "AccessorInventoryScreen",
+    "AccessorItemCooldownEntry",
+    "AccessorItemCooldownManager",
+    "AccessorKeyBinding",
+    "AccessorMinecraftClient",
+    "AccessorMobSpawnerLogic",
+    "AccessorPendingUpdate",
+    "AccessorPendingUpdateManager",
+    "AccessorPlayerInteractEntityC2SPacket",
+    "AccessorTranslatableTextContent",
+    "AccessorWorldRendererCrazyVisuals",
+    "MixinCamera",
+    "MixinClientConnection",
+    "MixinInGameHud",
+    "MixinKeyboard",
+    "MixinMinecraftClient",
+    "MixinMouse"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

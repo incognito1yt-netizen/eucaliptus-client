@@ -1,0 +1,20 @@
+accessWidener v2 named
+
+# SpearReach attribute swap keeps the interaction manager's carried-slot cache in
+# sync with the real slot packets it sends, so syncSelectedSlot() never re-emits a
+# duplicate UpdateSelectedSlotC2SPacket around the swapped attack.
+accessible field net/minecraft/client/network/ClientPlayerInteractionManager lastSelectedSlot I
+
+# Fast Place / No Break Delay reset the vanilla interaction cooldowns directly.
+accessible field net/minecraft/client/MinecraftClient itemUseCooldown I
+accessible field net/minecraft/client/network/ClientPlayerInteractionManager blockBreakingCooldown I
+
+# Inventory Move reads the raw bound key codes to rebuild the input while a screen is open.
+accessible field net/minecraft/client/option/KeyBinding boundKey Lnet/minecraft/client/util/InputUtil$Key;
+
+# No Jump Cooldown zeroes the vanilla jump lock timer directly.
+accessible field net/minecraft/entity/LivingEntity jumpingCooldown I
+
+# NoWeb's Grim mode sends a sequenced STOP_DESTROY_BLOCK, the same way vanilla
+# block actions get their sequence number.
+accessible method net/minecraft/client/world/ClientWorld getPendingUpdateManager ()Lnet/minecraft/client/network/PendingUpdateManager;
